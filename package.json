@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:init": "tsx --env-file=.env.local database/scripts/init-db.ts",
     "db:migrate:phase3": "tsx --env-file=.env.local database/scripts/migrate-phase3.ts",
-    "db:migrate:phase4": "tsx --env-file=.env.local database/scripts/migrate-phase4.ts"
+    "db:migrate:phase4": "tsx --env-file=.env.local database/scripts/migrate-phase4.ts",
+    "db:migrate:phase5": "tsx --env-file=.env.local database/scripts/migrate-phase5.ts"
   },
   "dependencies": {
     "@babel/parser": "^7.29.21",
@@ -18,10 +19,13 @@
     "jszip": "^3.10.2",
     "lowlight": "^3.3.0",
     "lucide-react": "^1.94.0",
+    "mermaid": "^13.0.0",
     "mysql2": "^3.27.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

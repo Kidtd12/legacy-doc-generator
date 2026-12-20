@@ -26,7 +26,7 @@ import type { PublicUser } from "@/types/domain";
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, soon: false },
   { href: "/projects", label: "My Projects", icon: FolderGit2, soon: false },
-  { href: "/documentation", label: "Documentation", icon: FileText, soon: true },
+  { href: "/documentation", label: "Documentation", icon: FileText, soon: false },
   { href: "/analysis-history", label: "Analysis History", icon: History, soon: false },
   { href: "/settings", label: "Settings", icon: Settings, soon: false },
 ];

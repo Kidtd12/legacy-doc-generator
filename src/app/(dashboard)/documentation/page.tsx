@@ -1,47 +1,109 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Clock, FileText } from "lucide-react";
+import { ArrowRight, FileText, Sparkles } from "lucide-react";
+import { requirePageUser } from "@/lib/auth/dal";
+import { listDocRunsForUser } from "@/lib/db/repositories/documentation";
+import { formatRelativeDate } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
-  title: "Documentation Coming Soon",
+  title: "Documentation",
 };
 
-export default function DocumentationPlaceholderPage() {
-  return (
-    <div className="flex min-h-[65vh] items-center justify-center p-4">
-      <div className="max-w-md w-full text-center space-y-5 rounded-3xl border border-border bg-surface p-10 shadow-[0_8px_30px_rgba(20,24,48,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
-        <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-          <div className="absolute inset-0 rounded-full bg-indigo-500/15 blur-xl" />
-          <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4f46e5] to-[#7c3aed] text-white shadow-[0_12px_28px_rgba(99,102,241,0.35)]">
-            <FileText className="h-9 w-9" aria-hidden="true" />
-            <span className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-surface border-2 border-indigo-500/30 text-accent shadow-sm">
-              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-          </div>
-        </div>
+export default async function DocumentationHubPage() {
+  const user = await requirePageUser();
+  const runs = await listDocRunsForUser(user.id, 50);
 
-        <div className="space-y-2">
-          <span className="inline-flex items-center rounded-full bg-accent-soft px-3 py-1 text-[11px] font-semibold text-accent">
-            Scheduled for Phase 5
-          </span>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Documentation Coming Soon
-          </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            Automated project overviews, function/class references, and Mermaid diagrams will
-            launch right after the Phase 4 AST analyzer is complete.
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight">Documentation</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Browse generated Markdown documentation and Mermaid diagrams across all your projects.
           </p>
         </div>
-
-        <div className="pt-2">
-          <Link
-            href="/dashboard"
-            className="btn-gradient inline-flex h-10 items-center justify-center rounded-xl px-5 text-sm font-medium text-white transition-all"
-          >
-            Go Back to Dashboard
-          </Link>
-        </div>
+        <Link
+          href="/projects"
+          className="btn-gradient inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-sm font-medium text-white"
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          Open a Project to Generate
+        </Link>
       </div>
+
+      {runs.length === 0 ? (
+        <EmptyState
+          icon={<FileText className="h-6 w-6 text-accent" aria-hidden="true" />}
+          title="No documentation generated yet"
+          description="Open an analyzed project and click Generate Documentation inside the Documentation tab to build Markdown references and Mermaid diagrams."
+          action={
+            <Link
+              href="/projects"
+              className="btn-gradient inline-flex h-9 items-center gap-2 rounded-xl px-4 text-xs font-medium text-white"
+            >
+              Go to My Projects
+            </Link>
+          }
+        />
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-surface-muted border-b border-border text-muted-foreground uppercase tracking-wider">
+                <tr>
+                  <th className="px-5 py-3.5">Project</th>
+                  <th className="px-4 py-3.5">Status</th>
+                  <th className="px-4 py-3.5">Documents</th>
+                  <th className="px-4 py-3.5">Diagrams</th>
+                  <th className="px-4 py-3.5">Generated</th>
+                  <th className="px-5 py-3.5 text-right">Open</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {runs.map((run) => (
+                  <tr key={run.publicId} className="hover:bg-surface-muted/40 transition-colors">
+                    <td className="px-5 py-3.5 font-semibold text-foreground">
+                      {run.projectName}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Badge
+                        variant={
+                          run.status === "completed"
+                            ? "success"
+                            : run.status === "partial"
+                              ? "warning"
+                              : "danger"
+                        }
+                      >
+                        {run.status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-3.5 font-mono text-muted-foreground">{run.docCount}</td>
+                    <td className="px-4 py-3.5 font-mono text-muted-foreground">
+                      {run.diagramCount}
+                    </td>
+                    <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap">
+                      {formatRelativeDate(run.createdAt)}
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <Link
+                        href={`/projects/${run.projectPublicId}?tab=documentation`}
+                        className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                      >
+                        View Docs
+                        <ArrowRight className="h-3 w-3" />
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

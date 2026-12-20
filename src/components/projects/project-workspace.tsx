@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import {
   BarChart3,
+  BookOpen,
   Code2,
   FileCode2,
   FolderOpen,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AnalysisPanel } from "@/components/analysis/analysis-panel";
+import { DocumentationPanel } from "@/components/documentation/documentation-panel";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,11 +29,13 @@ import { CodePreviewPane } from "@/components/files/code-viewer";
 import { FileExplorerTree } from "@/components/files/file-tree";
 import { UploadSourceModal } from "@/components/files/upload-modal";
 import { ProjectFormModal } from "@/components/projects/project-form-modal";
+import type { DocSectionSelection } from "@/lib/documentation/types";
 import { getLanguageVisual } from "@/lib/ui-theme";
 import { formatBytes, getDisplayLanguageLabel } from "@/lib/uploads/validator";
 import { PROJECT_TYPES } from "@/lib/validation/projects";
 import { cn, formatRelativeDate } from "@/lib/utils";
 import type { AnalysisSessionDetail, AnalysisSessionSummary } from "@/types/analysis";
+import type { DocumentationRunDetail, DocumentationRunSummary } from "@/types/documentation";
 import type {
   ApiErrorPayload,
   ProjectStatus,
@@ -41,7 +45,13 @@ import type {
   UploadResultSummary,
 } from "@/types/domain";
 
-type WorkspaceTab = "overview" | "files" | "analysis" | "statistics" | "settings";
+type WorkspaceTab =
+  | "overview"
+  | "files"
+  | "analysis"
+  | "documentation"
+  | "statistics"
+  | "settings";
 
 const statusVariant: Record<ProjectStatus, "neutral" | "info" | "warning" | "success" | "danger"> = {
   empty: "neutral",
@@ -66,12 +76,16 @@ export function ProjectWorkspace({
   initialFiles,
   initialSessions = [],
   initialAnalysisDetail = null,
+  initialDocRuns = [],
+  initialDocDetail = null,
   initialTab,
 }: {
   initialProject: ProjectSummary;
   initialFiles: SourceFileItem[];
   initialSessions?: AnalysisSessionSummary[];
   initialAnalysisDetail?: AnalysisSessionDetail | null;
+  initialDocRuns?: DocumentationRunSummary[];
+  initialDocDetail?: DocumentationRunDetail | null;
   initialTab?: WorkspaceTab;
 }) {
   const router = useRouter();
@@ -91,6 +105,12 @@ export function ProjectWorkspace({
     useState<AnalysisSessionDetail | null>(initialAnalysisDetail);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
+
+  // Documentation generation state (Phase 5)
+  const [docRuns, setDocRuns] = useState<DocumentationRunSummary[]>(initialDocRuns);
+  const [docDetail, setDocDetail] = useState<DocumentationRunDetail | null>(initialDocDetail);
+  const [generatingDocs, setGeneratingDocs] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
 
   // Code preview tabs
   const [openTabs, setOpenTabs] = useState<SourceFileItem[]>([]);
@@ -281,6 +301,63 @@ export function ProjectWorkspace({
     }
   }
 
+  async function handleGenerateDocs(opts: {
+    analysisSessionId?: string;
+    sections: DocSectionSelection;
+  }) {
+    setActiveTab("documentation");
+    setGeneratingDocs(true);
+    setDocError(null);
+    try {
+      const response = await fetch(`/api/projects/${project.publicId}/documentation`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(opts),
+      });
+      const json = (await response.json().catch(() => null)) as
+        | ({ detail?: DocumentationRunDetail } & Partial<ApiErrorPayload>)
+        | null;
+
+      if (!response.ok || !json?.detail) {
+        setDocError(json?.error?.message ?? "Documentation generation failed.");
+        return;
+      }
+
+      setDocDetail(json.detail);
+      setDocRuns((prev) => [
+        json.detail!.run,
+        ...prev.filter((r) => r.publicId !== json.detail!.run.publicId),
+      ]);
+      await refreshFilesAndProject();
+      router.refresh();
+    } catch {
+      setDocError("Network error while generating documentation.");
+    } finally {
+      setGeneratingDocs(false);
+    }
+  }
+
+  async function handleSelectDocRun(runPublicId: string) {
+    if (!runPublicId) return;
+    setDocError(null);
+    try {
+      const response = await fetch(
+        `/api/projects/${project.publicId}/documentation/${runPublicId}`,
+        { cache: "no-store" }
+      );
+      const json = (await response.json().catch(() => null)) as
+        | ({ detail?: DocumentationRunDetail } & Partial<ApiErrorPayload>)
+        | null;
+      if (!response.ok || !json?.detail) {
+        setDocError(json?.error?.message ?? "Failed to load documentation version.");
+        return;
+      }
+      setDocDetail(json.detail);
+    } catch {
+      setDocError("Network error while loading documentation version.");
+    }
+  }
+
   async function handleConfirmDeleteProject() {
     setDeletingProject(true);
     try {
@@ -365,6 +442,7 @@ export function ProjectWorkspace({
               { id: "overview", label: "Overview", icon: FolderOpen },
               { id: "files", label: `Files (${files.length})`, icon: FileCode2 },
               { id: "analysis", label: "Analysis", icon: Sparkles },
+              { id: "documentation", label: "Documentation", icon: BookOpen },
               { id: "statistics", label: "Statistics", icon: BarChart3 },
               { id: "settings", label: "Settings", icon: Settings },
             ] as const
@@ -461,6 +539,16 @@ export function ProjectWorkspace({
           error={analysisError}
           onRunAnalysis={handleRunAnalysis}
           onSelectSession={handleSelectAnalysisSession}
+        />
+      ) : activeTab === "documentation" ? (
+        <DocumentationPanel
+          analysisSessions={analysisSessions}
+          runs={docRuns}
+          detail={docDetail}
+          generating={generatingDocs}
+          error={docError}
+          onGenerate={handleGenerateDocs}
+          onSelectRun={handleSelectDocRun}
         />
       ) : activeTab === "overview" ? (
         <div className="p-4 sm:p-7 space-y-6 max-w-6xl w-full mx-auto">

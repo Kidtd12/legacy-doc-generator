@@ -6,6 +6,10 @@ import {
   getAnalysisSessionDetailForUser,
   listAnalysisSessionsForProject,
 } from "@/lib/db/repositories/analysis";
+import {
+  getDocRunDetailForUser,
+  listDocRunsForProject,
+} from "@/lib/db/repositories/documentation";
 import { listSourceFilesForProject } from "@/lib/db/repositories/files";
 import { findProjectByPublicIdForUser } from "@/lib/db/repositories/projects";
 import { projectPublicIdSchema } from "@/lib/validation/projects";
@@ -34,15 +38,20 @@ export default async function ProjectWorkspacePage({
     notFound();
   }
 
-  const [files, sessions] = await Promise.all([
+  const [files, sessions, docRuns] = await Promise.all([
     listSourceFilesForProject(project.id, user.id),
     listAnalysisSessionsForProject(project.id, user.id),
+    listDocRunsForProject(project.id, user.id),
   ]);
 
-  const latestDetail =
+  const [latestDetail, latestDocDetail] = await Promise.all([
     sessions.length > 0
-      ? await getAnalysisSessionDetailForUser(project.id, sessions[0].publicId, user.id)
-      : null;
+      ? getAnalysisSessionDetailForUser(project.id, sessions[0].publicId, user.id)
+      : Promise.resolve(null),
+    docRuns.length > 0
+      ? getDocRunDetailForUser(project.id, docRuns[0].publicId, user.id)
+      : Promise.resolve(null),
+  ]);
 
   const requestedTab = typeof sParams.tab === "string" ? sParams.tab : null;
 
@@ -52,7 +61,15 @@ export default async function ProjectWorkspacePage({
       initialFiles={files}
       initialSessions={sessions}
       initialAnalysisDetail={latestDetail}
-      initialTab={requestedTab === "analysis" ? "analysis" : undefined}
+      initialDocRuns={docRuns}
+      initialDocDetail={latestDocDetail}
+      initialTab={
+        requestedTab === "analysis"
+          ? "analysis"
+          : requestedTab === "documentation"
+            ? "documentation"
+            : undefined
+      }
     />
   );
 }
