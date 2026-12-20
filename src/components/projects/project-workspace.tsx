@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import {
+  Archive,
   BarChart3,
   BookOpen,
   Code2,
@@ -19,6 +20,7 @@ import {
 import { useMemo, useState } from "react";
 import { AnalysisPanel } from "@/components/analysis/analysis-panel";
 import { DocumentationPanel } from "@/components/documentation/documentation-panel";
+import { ExportPanel } from "@/components/export/export-panel";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,7 @@ import { PROJECT_TYPES } from "@/lib/validation/projects";
 import { cn, formatRelativeDate } from "@/lib/utils";
 import type { AnalysisSessionDetail, AnalysisSessionSummary } from "@/types/analysis";
 import type { DocumentationRunDetail, DocumentationRunSummary } from "@/types/documentation";
+import type { DocumentationExportSummary } from "@/types/export";
 import type {
   ApiErrorPayload,
   ProjectStatus,
@@ -50,6 +53,7 @@ type WorkspaceTab =
   | "files"
   | "analysis"
   | "documentation"
+  | "export"
   | "statistics"
   | "settings";
 
@@ -78,6 +82,7 @@ export function ProjectWorkspace({
   initialAnalysisDetail = null,
   initialDocRuns = [],
   initialDocDetail = null,
+  initialExports = [],
   initialTab,
 }: {
   initialProject: ProjectSummary;
@@ -86,6 +91,7 @@ export function ProjectWorkspace({
   initialAnalysisDetail?: AnalysisSessionDetail | null;
   initialDocRuns?: DocumentationRunSummary[];
   initialDocDetail?: DocumentationRunDetail | null;
+  initialExports?: DocumentationExportSummary[];
   initialTab?: WorkspaceTab;
 }) {
   const router = useRouter();
@@ -443,6 +449,7 @@ export function ProjectWorkspace({
               { id: "files", label: `Files (${files.length})`, icon: FileCode2 },
               { id: "analysis", label: "Analysis", icon: Sparkles },
               { id: "documentation", label: "Documentation", icon: BookOpen },
+              { id: "export", label: "Export", icon: Archive },
               { id: "statistics", label: "Statistics", icon: BarChart3 },
               { id: "settings", label: "Settings", icon: Settings },
             ] as const
@@ -549,6 +556,14 @@ export function ProjectWorkspace({
           error={docError}
           onGenerate={handleGenerateDocs}
           onSelectRun={handleSelectDocRun}
+        />
+      ) : activeTab === "export" ? (
+        <ExportPanel
+          projectId={project.publicId}
+          projectName={project.name}
+          docRuns={docRuns}
+          initialExports={initialExports}
+          onGoToDocumentation={() => setActiveTab("documentation")}
         />
       ) : activeTab === "overview" ? (
         <div className="p-4 sm:p-7 space-y-6 max-w-6xl w-full mx-auto">

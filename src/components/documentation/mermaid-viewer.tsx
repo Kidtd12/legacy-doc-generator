@@ -5,6 +5,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { sanitizeFilenameSegment, sanitizeSvgForInlineRender } from "@/lib/security/sanitize";
 import type { StoredGeneratedDiagram } from "@/types/documentation";
 
 function subscribeTheme(callback: () => void) {
@@ -41,9 +42,15 @@ export function MermaidDiagramCard({ diagram }: { diagram: StoredGeneratedDiagra
 
         const uniqueId = `ldg_mmd_${diagram.id}_${reactId}_${isDark ? "d" : "l"}`;
         const { svg: renderedSvg } = await mermaid.render(uniqueId, diagram.mermaidCode);
+        const safeSvg = sanitizeSvgForInlineRender(renderedSvg);
         if (!cancelled) {
-          setSvg(renderedSvg);
-          setRenderError(null);
+          if (!safeSvg) {
+            setSvg(null);
+            setRenderError("Rendered diagram output failed safety validation.");
+          } else {
+            setSvg(safeSvg);
+            setRenderError(null);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -72,7 +79,7 @@ export function MermaidDiagramCard({ diagram }: { diagram: StoredGeneratedDiagra
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${diagram.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.svg`;
+    link.download = `${sanitizeFilenameSegment(diagram.title, "diagram")}.svg`;
     document.body.appendChild(link);
     link.click();
     link.remove();

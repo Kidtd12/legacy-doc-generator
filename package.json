@@ -10,7 +10,8 @@
     "db:init": "tsx --env-file=.env.local database/scripts/init-db.ts",
     "db:migrate:phase3": "tsx --env-file=.env.local database/scripts/migrate-phase3.ts",
     "db:migrate:phase4": "tsx --env-file=.env.local database/scripts/migrate-phase4.ts",
-    "db:migrate:phase5": "tsx --env-file=.env.local database/scripts/migrate-phase5.ts"
+    "db:migrate:phase5": "tsx --env-file=.env.local database/scripts/migrate-phase5.ts",
+    "db:migrate:phase6": "tsx --env-file=.env.local database/scripts/migrate-phase6.ts"
   },
   "dependencies": {
     "@babel/parser": "^7.29.21",
@@ -22,6 +23,7 @@
     "mermaid": "^13.0.0",
     "mysql2": "^3.27.0",
     "next": "16.5.3",
+    "pdfkit": "^0.21.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
@@ -32,6 +34,7 @@
     "@tailwindcss/turbopack": "4.3.3",
     "@types/babel__traverse": "^7.28.0",
     "@types/node": "^20",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",

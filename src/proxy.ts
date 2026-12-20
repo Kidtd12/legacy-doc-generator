@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE_NAME = process.env.SESSION_COOKIE_NAME || "ldg_session";
-const PROTECTED_PREFIXES = ["/dashboard", "/projects", "/settings"];
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/projects",
+  "/documentation",
+  "/analysis-history",
+  "/exports",
+  "/settings",
+];
 const AUTH_PAGES = ["/login", "/register"];
 
 /**
@@ -34,6 +41,9 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/projects/:path*",
+    "/documentation/:path*",
+    "/analysis-history/:path*",
+    "/exports/:path*",
     "/settings/:path*",
     "/login",
     "/register",

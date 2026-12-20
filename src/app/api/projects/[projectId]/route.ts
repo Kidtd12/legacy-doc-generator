@@ -11,6 +11,7 @@ import {
   updateProjectForUser,
 } from "@/lib/db/repositories/projects";
 import { recordActivity } from "@/lib/db/repositories/activity";
+import { enforceSameOrigin } from "@/lib/security/csrf";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -41,6 +42,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
 export async function PATCH(request: Request, context: RouteContext) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
     const { projectId } = await context.params;
     const validId = parseProjectId(projectId);
@@ -69,8 +71,9 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
     const { projectId } = await context.params;
     const validId = parseProjectId(projectId);

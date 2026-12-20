@@ -5,6 +5,8 @@ import { projectPublicIdSchema } from "@/lib/validation/projects";
 import { findProjectByPublicIdForUser } from "@/lib/db/repositories/projects";
 import { listAnalysisSessionsForProject } from "@/lib/db/repositories/analysis";
 import { runProjectAnalysis } from "@/lib/analyzer/orchestrator";
+import { enforceSameOrigin } from "@/lib/security/csrf";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -34,9 +36,11 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 }
 
-export async function POST(_request: Request, context: RouteContext) {
+export async function POST(request: Request, context: RouteContext) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
+    enforceRateLimit(request, { name: "analysis:run", limit: 15, windowMs: 60_000 }, session.user.id);
     const { projectId } = await context.params;
     const validId = parseProjectId(projectId);
 

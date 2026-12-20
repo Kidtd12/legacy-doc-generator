@@ -5,9 +5,13 @@ import { verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
 import { findUserByEmail } from "@/lib/db/repositories/users";
 import { deleteExpiredSessions } from "@/lib/db/repositories/sessions";
+import { enforceSameOrigin } from "@/lib/security/csrf";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 export async function POST(request: Request) {
   try {
+    enforceSameOrigin(request);
+    enforceRateLimit(request, { name: "auth:login", limit: 15, windowMs: 60_000 });
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       throw new AppError("Invalid JSON request body.", 400, "INVALID_JSON");

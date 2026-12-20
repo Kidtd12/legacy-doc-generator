@@ -8,6 +8,8 @@ import {
 import { findProjectByPublicIdForUser } from "@/lib/db/repositories/projects";
 import { listSourceFilesForProject } from "@/lib/db/repositories/files";
 import { processProjectUpload } from "@/lib/uploads/service";
+import { enforceSameOrigin } from "@/lib/security/csrf";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
@@ -46,7 +48,9 @@ export async function GET(request: Request, context: RouteContext) {
 
 export async function POST(request: Request, context: RouteContext) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
+    enforceRateLimit(request, { name: "files:upload", limit: 30, windowMs: 60_000 }, session.user.id);
     const { projectId } = await context.params;
     const validId = parseProjectId(projectId);
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  Archive,
   Bell,
   ChevronRight,
   FileText,
@@ -28,6 +29,7 @@ const navItems = [
   { href: "/projects", label: "My Projects", icon: FolderGit2, soon: false },
   { href: "/documentation", label: "Documentation", icon: FileText, soon: false },
   { href: "/analysis-history", label: "Analysis History", icon: History, soon: false },
+  { href: "/exports", label: "Exports", icon: Archive, soon: false },
   { href: "/settings", label: "Settings", icon: Settings, soon: false },
 ];
 
@@ -56,6 +58,9 @@ function buildBreadcrumbs(pathname: string): Array<{ label: string; href: string
   }
   if (pathname.startsWith("/analysis-history")) {
     return [{ label: "Analysis History", href: "/analysis-history" }];
+  }
+  if (pathname.startsWith("/exports")) {
+    return [{ label: "Exports", href: "/exports" }];
   }
   if (pathname.startsWith("/settings")) {
     return [{ label: "Settings", href: "/settings" }];

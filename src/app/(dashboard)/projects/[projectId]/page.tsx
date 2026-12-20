@@ -10,6 +10,7 @@ import {
   getDocRunDetailForUser,
   listDocRunsForProject,
 } from "@/lib/db/repositories/documentation";
+import { listExportsForProject } from "@/lib/db/repositories/exports";
 import { listSourceFilesForProject } from "@/lib/db/repositories/files";
 import { findProjectByPublicIdForUser } from "@/lib/db/repositories/projects";
 import { projectPublicIdSchema } from "@/lib/validation/projects";
@@ -38,10 +39,11 @@ export default async function ProjectWorkspacePage({
     notFound();
   }
 
-  const [files, sessions, docRuns] = await Promise.all([
+  const [files, sessions, docRuns, exportsList] = await Promise.all([
     listSourceFilesForProject(project.id, user.id),
     listAnalysisSessionsForProject(project.id, user.id),
     listDocRunsForProject(project.id, user.id),
+    listExportsForProject(project.id, user.id),
   ]);
 
   const [latestDetail, latestDocDetail] = await Promise.all([
@@ -63,12 +65,15 @@ export default async function ProjectWorkspacePage({
       initialAnalysisDetail={latestDetail}
       initialDocRuns={docRuns}
       initialDocDetail={latestDocDetail}
+      initialExports={exportsList}
       initialTab={
         requestedTab === "analysis"
           ? "analysis"
           : requestedTab === "documentation"
             ? "documentation"
-            : undefined
+            : requestedTab === "export"
+              ? "export"
+              : undefined
       }
     />
   );
