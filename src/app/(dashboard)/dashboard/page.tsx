@@ -23,6 +23,7 @@ import { listRecentProjectsForUser } from "@/lib/db/repositories/projects";
 import { getLanguageVisual } from "@/lib/ui-theme";
 import { formatBytes, getDisplayLanguageLabel } from "@/lib/uploads/validator";
 import { cn, formatRelativeDate } from "@/lib/utils";
+import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import {
   Card,
@@ -37,11 +38,8 @@ export const metadata: Metadata = {
   title: "Dashboard",
 };
 
-interface StatsRow extends RowDataPacket {
+interface DashboardStatsRow extends RowDataPacket {
   total_projects: number | string;
-}
-
-interface FilesStatsRow extends RowDataPacket {
   total_files: number | string;
   total_bytes: number | string | null;
   total_lines: number | string | null;
@@ -67,28 +65,23 @@ const statusLabel: Record<ProjectStatus, string> = {
 };
 
 async function getDashboardStats(userId: number) {
-  const [projectsRows, filesRows] = await Promise.all([
-    queryRows<StatsRow>(
-      `SELECT COUNT(*) AS total_projects FROM projects WHERE user_id = ?`,
-      [userId]
-    ),
-    queryRows<FilesStatsRow>(
-      `SELECT
-         COUNT(sf.id) AS total_files,
-         COALESCE(SUM(sf.size_bytes), 0) AS total_bytes,
-         COALESCE(SUM(sf.line_count), 0) AS total_lines
-       FROM source_files sf
-       INNER JOIN projects p ON p.id = sf.project_id
-       WHERE p.user_id = ?`,
-      [userId]
-    ),
-  ]);
+  const rows = await queryRows<DashboardStatsRow>(
+    `SELECT
+       (SELECT COUNT(*) FROM projects WHERE user_id = ?) AS total_projects,
+       COUNT(sf.id) AS total_files,
+       COALESCE(SUM(sf.size_bytes), 0) AS total_bytes,
+       COALESCE(SUM(sf.line_count), 0) AS total_lines
+     FROM projects p
+     LEFT JOIN source_files sf ON sf.project_id = p.id
+     WHERE p.user_id = ?`,
+    [userId, userId]
+  );
 
   return {
-    totalProjects: Number(projectsRows[0]?.total_projects ?? 0),
-    totalFiles: Number(filesRows[0]?.total_files ?? 0),
-    totalBytes: Number(filesRows[0]?.total_bytes ?? 0),
-    totalLines: Number(filesRows[0]?.total_lines ?? 0),
+    totalProjects: Number(rows[0]?.total_projects ?? 0),
+    totalFiles: Number(rows[0]?.total_files ?? 0),
+    totalBytes: Number(rows[0]?.total_bytes ?? 0),
+    totalLines: Number(rows[0]?.total_lines ?? 0),
   };
 }
 
@@ -123,8 +116,13 @@ function getActivityVisual(action: string) {
   };
 }
 
-export default async function DashboardPage() {
-  const user = await requirePageUser();
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [user, params] = await Promise.all([requirePageUser(), searchParams]);
+  const adminDenied = params.error === "admin_required";
   const [stats, recentProjects, activities] = await Promise.all([
     getDashboardStats(user.id),
     listRecentProjectsForUser(user.id, 5),
@@ -167,6 +165,11 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-7">
+      {adminDenied ? (
+        <Alert variant="warning" title="Administrator access required">
+          That page is restricted to administrator accounts. You have been redirected to your workspace dashboard.
+        </Alert>
+      ) : null}
       {/* Greeting row */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

@@ -5,10 +5,14 @@ import { deleteAccountSchema } from "@/lib/validation/auth";
 import { verifyPassword } from "@/lib/auth/password";
 import { clearSessionCookie } from "@/lib/auth/session";
 import { deleteUserById, findUserWithPasswordById } from "@/lib/db/repositories/users";
+import { enforceSameOrigin } from "@/lib/security/csrf";
+import { enforceRateLimit } from "@/lib/security/rate-limit";
 
 export async function DELETE(request: Request) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
+    enforceRateLimit(request, { name: "auth:account:delete", limit: 5, windowMs: 60_000 }, session.user.id);
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       throw new AppError("Invalid JSON request body.", 400, "INVALID_JSON");

@@ -76,6 +76,9 @@ export function toApiErrorResponse(error: unknown) {
 
   if (
     isMysqlErrorCode(error, "ECONNREFUSED") ||
+    isMysqlErrorCode(error, "ECONNRESET") ||
+    isMysqlErrorCode(error, "ETIMEDOUT") ||
+    isMysqlErrorCode(error, "EPIPE") ||
     isMysqlErrorCode(error, "PROTOCOL_CONNECTION_LOST") ||
     isMysqlErrorCode(error, "ER_ACCESS_DENIED_ERROR") ||
     isMysqlErrorCode(error, "ER_BAD_DB_ERROR")

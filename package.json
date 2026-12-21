@@ -11,7 +11,9 @@
     "db:migrate:phase3": "tsx --env-file=.env.local database/scripts/migrate-phase3.ts",
     "db:migrate:phase4": "tsx --env-file=.env.local database/scripts/migrate-phase4.ts",
     "db:migrate:phase5": "tsx --env-file=.env.local database/scripts/migrate-phase5.ts",
-    "db:migrate:phase6": "tsx --env-file=.env.local database/scripts/migrate-phase6.ts"
+    "db:migrate:phase6": "tsx --env-file=.env.local database/scripts/migrate-phase6.ts",
+    "db:migrate:phase7": "tsx --env-file=.env.local database/scripts/migrate-phase7.ts",
+    "db:seed:admin": "tsx --env-file=.env.local database/scripts/seed-admin.ts"
   },
   "dependencies": {
     "@babel/parser": "^7.29.21",

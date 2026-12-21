@@ -478,7 +478,9 @@ export function ProjectWorkspace({
 
       {feedback ? (
         <div className="px-4 sm:px-7 pt-3 shrink-0">
-          <Alert variant={feedback.type}>{feedback.text}</Alert>
+          <Alert variant={feedback.type} onDismiss={() => setFeedback(null)}>
+            {feedback.text}
+          </Alert>
         </div>
       ) : null}
 

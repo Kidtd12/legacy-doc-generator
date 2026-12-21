@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfkit"],
   experimental: {
     agentFeedback: true,
+    proxyClientMaxBodySize: "1gb",
   },
   turbopack: {
     rules: {

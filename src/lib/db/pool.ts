@@ -12,6 +12,19 @@ const globalForMysql = globalThis as unknown as {
   __mysqlPool?: Pool;
 };
 
+const TRANSIENT_NETWORK_CODES = new Set([
+  "ECONNRESET",
+  "PROTOCOL_CONNECTION_LOST",
+  "EPIPE",
+  "ETIMEDOUT",
+]);
+
+function isTransientConnectionError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const code = (error as { code?: unknown }).code;
+  return typeof code === "string" && TRANSIENT_NETWORK_CODES.has(code);
+}
+
 /**
  * Returns a singleton mysql2/promise connection pool.
  * Cached on globalThis in development so HMR reloads do not leak connections.
@@ -27,6 +40,11 @@ export function getPool(): Pool {
       database: env.DB_NAME,
       waitForConnections: true,
       connectionLimit: env.DB_CONNECTION_LIMIT,
+      maxIdle: Math.min(env.DB_CONNECTION_LIMIT, 5),
+      idleTimeout: 120_000,
+      connectTimeout: 10_000,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10_000,
       queueLimit: 0,
       timezone: "Z",
       namedPlaceholders: false,
@@ -42,8 +60,16 @@ export async function queryRows<T extends RowDataPacket>(
   params: ReadonlyArray<SqlParam> = []
 ): Promise<T[]> {
   const pool = getPool();
-  const [rows] = await pool.execute<T[]>(sql, [...params]);
-  return rows;
+  try {
+    const [rows] = await pool.execute<T[]>(sql, [...params]);
+    return rows;
+  } catch (error) {
+    if (isTransientConnectionError(error)) {
+      const [rows] = await pool.execute<T[]>(sql, [...params]);
+      return rows;
+    }
+    throw error;
+  }
 }
 
 export async function executeSql(

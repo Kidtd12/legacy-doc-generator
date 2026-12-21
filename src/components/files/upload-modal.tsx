@@ -17,7 +17,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { formatBytes } from "@/lib/uploads/validator";
+import { UPLOAD_LIMITS, formatBytes } from "@/lib/uploads/validator";
 import { cn } from "@/lib/utils";
 import type { ApiErrorPayload, UploadResultSummary } from "@/types/domain";
 
@@ -294,8 +294,10 @@ export function UploadSourceModal({
           </div>
 
           <p className="mt-4 text-[11px] text-muted-foreground">
-            <span className="text-success font-medium">✓</span> Max file: 2 MB • Max ZIP: 15 MB •
-            Allowed: <span className="font-mono">.js, .ts, .tsx, .py, .java, .cpp, .sql, .md</span>
+            <span className="text-success font-medium">✓</span> Max file:{" "}
+            {formatBytes(UPLOAD_LIMITS.MAX_SINGLE_FILE_BYTES)} • Max ZIP:{" "}
+            {formatBytes(UPLOAD_LIMITS.MAX_ZIP_UPLOAD_BYTES)} • Allowed:{" "}
+            <span className="font-mono">.js, .ts, .tsx, .py, .java, .cpp, .sql, .md</span>
           </p>
 
           <input

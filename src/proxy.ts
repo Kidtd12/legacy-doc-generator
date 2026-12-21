@@ -9,6 +9,7 @@ const PROTECTED_PREFIXES = [
   "/analysis-history",
   "/exports",
   "/settings",
+  "/admin",
 ];
 const AUTH_PAGES = ["/login", "/register"];
 
@@ -30,8 +31,22 @@ export function proxy(request: NextRequest) {
   }
 
   const isAuthPage = AUTH_PAGES.includes(pathname);
-  if (isAuthPage && hasSessionCookie) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (isAuthPage) {
+    // Never blindly redirect /login or /register to /dashboard based only on cookie presence:
+    // if the cookie is stale, expired, or deactivated in MySQL, doing so causes an infinite 307 loop
+    // (/dashboard -> /login -> /dashboard). If redirected here with ?expired=1, clear the stale cookie.
+    if (request.nextUrl.searchParams.get("expired") === "1" && hasSessionCookie) {
+      const response = NextResponse.next();
+      response.cookies.set(SESSION_COOKIE_NAME, "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 0,
+      });
+      return response;
+    }
+    return NextResponse.next();
   }
 
   return NextResponse.next();
@@ -45,6 +60,8 @@ export const config = {
     "/analysis-history/:path*",
     "/exports/:path*",
     "/settings/:path*",
+    "/admin",
+    "/admin/:path*",
     "/login",
     "/register",
   ],

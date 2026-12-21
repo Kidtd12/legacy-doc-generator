@@ -203,11 +203,19 @@ export function ExportPanel({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {error ? <Alert variant="danger">{error}</Alert> : null}
+            {error ? (
+              <Alert variant="danger" onDismiss={() => setError(null)}>
+                {error}
+              </Alert>
+            ) : null}
 
             {successItem ? (
               <div className="space-y-3">
-                <Alert variant="success" title="Export ready for download">
+                <Alert
+                  variant="success"
+                  title="Export ready for download"
+                  onDismiss={() => setSuccessItem(null)}
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <span>
                       Created <strong>{successItem.filename}</strong> ({formatBytes(successItem.sizeBytes)}).

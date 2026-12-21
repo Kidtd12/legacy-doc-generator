@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import {
   UPLOAD_LIMITS,
+  formatBytes,
   isZipFile,
   stripCommonZipRoot,
   validateRelativePath,
@@ -54,7 +55,7 @@ export async function processProjectUpload(input: {
       if (file.size > UPLOAD_LIMITS.MAX_ZIP_UPLOAD_BYTES) {
         summary.rejected.push({
           path: file.name,
-          reason: `ZIP archive exceeds ${(UPLOAD_LIMITS.MAX_ZIP_UPLOAD_BYTES / 1024 / 1024).toFixed(0)} MB compressed limit.`,
+          reason: `ZIP archive exceeds ${formatBytes(UPLOAD_LIMITS.MAX_ZIP_UPLOAD_BYTES)} compressed limit.`,
         });
         continue;
       }
@@ -124,7 +125,7 @@ export async function processProjectUpload(input: {
         if (zipUncompressedAccum + declaredUncompressed > UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES) {
           summary.rejected.push({
             path: entryPath,
-            reason: `Exceeded ${(UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES / 1024 / 1024).toFixed(0)} MB extracted archive limit.`,
+            reason: `Exceeded ${formatBytes(UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES)} extracted archive limit.`,
           });
           continue;
         }
@@ -184,7 +185,7 @@ export async function processProjectUpload(input: {
     if (estimatedTotalBytes > UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES) {
       summary.rejected.push({
         path: pathCheck.relativePath,
-        reason: `Total upload size exceeds ${(UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES / 1024 / 1024).toFixed(0)} MB limit.`,
+        reason: `Total upload size exceeds ${formatBytes(UPLOAD_LIMITS.MAX_TOTAL_UNCOMPRESSED_BYTES)} limit.`,
       });
       continue;
     }

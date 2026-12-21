@@ -5,6 +5,8 @@ export interface PublicUser {
   name: string;
   email: string;
   role: UserRole;
+  isActive: boolean;
+  lastLoginAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

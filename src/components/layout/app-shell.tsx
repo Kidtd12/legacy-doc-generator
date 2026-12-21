@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Archive,
-  Bell,
   ChevronRight,
   FileText,
   FolderGit2,
@@ -15,11 +14,13 @@ import {
   Moon,
   Search,
   Settings,
+  ShieldCheck,
   Sun,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { cn, getInitials } from "@/lib/utils";
 import type { PublicUser } from "@/types/domain";
@@ -169,6 +170,19 @@ export function AppShell({
             </Link>
           );
         })}
+
+        {user.role === "admin" ? (
+          <div className="pt-4 mt-4 border-t border-[var(--sidebar-border)]">
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-indigo-200 hover:bg-indigo-500/20 hover:text-white transition-colors"
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0 text-indigo-300" aria-hidden="true" />
+              <span className="truncate">Admin Console</span>
+            </Link>
+          </div>
+        ) : null}
       </nav>
 
       {/* Bottom Theme & User area matching reference */}
@@ -281,15 +295,7 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              title="Notifications"
-              aria-label="Notifications"
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-surface text-muted-foreground hover:bg-surface-muted hover:text-foreground transition-colors cursor-pointer"
-            >
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-danger" />
-            </button>
+            <NotificationBell userId={user.id} scope="user" />
 
             <ThemeToggle />
 

@@ -39,7 +39,9 @@ export function LoginForm() {
         body: JSON.stringify({ email, password }),
       });
 
-      const payload = (await response.json().catch(() => null)) as ApiErrorPayload | null;
+      const payload = (await response.json().catch(() => null)) as
+        | ({ user?: { role?: string } } & Partial<ApiErrorPayload>)
+        | null;
 
       if (!response.ok) {
         setFormError(payload?.error?.message ?? "Unable to sign in. Please try again.");
@@ -47,7 +49,13 @@ export function LoginForm() {
         return;
       }
 
-      router.push(nextPath);
+      const target =
+        searchParams.get("next")
+          ? nextPath
+          : payload?.user?.role === "admin"
+            ? "/admin"
+            : "/dashboard";
+      router.push(target);
       router.refresh();
     } catch {
       setFormError("Network error while signing in. Please try again.");

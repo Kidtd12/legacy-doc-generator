@@ -15,9 +15,12 @@ CREATE TABLE IF NOT EXISTS users (
   email VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL, -- format: scrypt$<salt_hex>$<hash_hex>
   role ENUM('user', 'admin') NOT NULL DEFAULT 'user',
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  last_login_at DATETIME NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  UNIQUE KEY uq_users_email (email)
+  UNIQUE KEY uq_users_email (email),
+  KEY idx_users_role_active (role, is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. sessions (DB-backed opaque tokens; stores SHA-256 hash only)
@@ -338,4 +341,23 @@ CREATE TABLE IF NOT EXISTS documentation_export_files (
   export_id BIGINT UNSIGNED PRIMARY KEY,
   content LONGBLOB NOT NULL,
   CONSTRAINT fk_export_files_export FOREIGN KEY (export_id) REFERENCES documentation_exports(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 16. admin_audit_logs (tracks sensitive administrative actions)
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  admin_user_id BIGINT UNSIGNED NULL,
+  admin_email VARCHAR(255) NOT NULL,
+  action VARCHAR(80) NOT NULL,
+  target_type VARCHAR(40) NOT NULL,
+  target_id VARCHAR(64) NULL,
+  target_label VARCHAR(255) NULL,
+  metadata_json JSON NULL,
+  ip_address VARCHAR(45) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_admin_audit_created (created_at),
+  KEY idx_admin_audit_admin (admin_user_id),
+  KEY idx_admin_audit_action (action),
+  KEY idx_admin_audit_target (target_type, target_id),
+  CONSTRAINT fk_admin_audit_user FOREIGN KEY (admin_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

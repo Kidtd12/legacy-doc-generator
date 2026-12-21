@@ -3,7 +3,7 @@ import { AppError, toApiErrorResponse } from "@/lib/errors";
 import { loginSchema } from "@/lib/validation/auth";
 import { verifyPassword } from "@/lib/auth/password";
 import { createSession } from "@/lib/auth/session";
-import { findUserByEmail } from "@/lib/db/repositories/users";
+import { findUserByEmail, updateUserLastLogin } from "@/lib/db/repositories/users";
 import { deleteExpiredSessions } from "@/lib/db/repositories/sessions";
 import { enforceSameOrigin } from "@/lib/security/csrf";
 import { enforceRateLimit } from "@/lib/security/rate-limit";
@@ -27,8 +27,19 @@ export async function POST(request: Request) {
       throw new AppError("Invalid email or password.", 401, "INVALID_CREDENTIALS");
     }
 
-    // Best-effort opportunistic cleanup of expired sessions.
-    await deleteExpiredSessions().catch(() => undefined);
+    if (!userRecord.isActive) {
+      throw new AppError(
+        "Your account has been deactivated. Please contact an administrator.",
+        403,
+        "ACCOUNT_DEACTIVATED"
+      );
+    }
+
+    // Best-effort opportunistic cleanup of expired sessions & login timestamp.
+    await Promise.all([
+      deleteExpiredSessions().catch(() => undefined),
+      updateUserLastLogin(userRecord.id).catch(() => undefined),
+    ]);
     await createSession(userRecord.id);
 
     return NextResponse.json({
@@ -37,6 +48,8 @@ export async function POST(request: Request) {
         name: userRecord.name,
         email: userRecord.email,
         role: userRecord.role,
+        isActive: userRecord.isActive,
+        lastLoginAt: new Date().toISOString(),
         createdAt: userRecord.createdAt,
         updatedAt: userRecord.updatedAt,
       },

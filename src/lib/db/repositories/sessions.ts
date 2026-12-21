@@ -9,6 +9,8 @@ interface SessionUserRow extends RowDataPacket {
   name: string;
   email: string;
   role: UserRole;
+  is_active: number | boolean;
+  last_login_at: Date | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -51,12 +53,15 @@ export async function findActiveSessionByTokenHash(
        u.name,
        u.email,
        u.role,
+       u.is_active,
+       u.last_login_at,
        u.created_at,
        u.updated_at
      FROM sessions s
      INNER JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ?
        AND s.expires_at > UTC_TIMESTAMP()
+       AND u.is_active = TRUE
      LIMIT 1`,
     [tokenHash]
   );
@@ -71,6 +76,8 @@ export async function findActiveSessionByTokenHash(
       name: row.name,
       email: row.email,
       role: row.role,
+      isActive: Boolean(row.is_active),
+      lastLoginAt: row.last_login_at ? new Date(row.last_login_at).toISOString() : null,
       createdAt: new Date(row.created_at).toISOString(),
       updatedAt: new Date(row.updated_at).toISOString(),
     },

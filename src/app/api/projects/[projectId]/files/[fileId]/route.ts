@@ -11,6 +11,7 @@ import {
   getSourceFileWithContentForUser,
 } from "@/lib/db/repositories/files";
 import { recordActivity } from "@/lib/db/repositories/activity";
+import { enforceSameOrigin } from "@/lib/security/csrf";
 
 type RouteContext = { params: Promise<{ projectId: string; fileId: string }> };
 
@@ -55,8 +56,9 @@ export async function GET(_request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
     const { projectId, fileId } = await context.params;
     const { validProjectId, validFileId } = parseIds(projectId, fileId);

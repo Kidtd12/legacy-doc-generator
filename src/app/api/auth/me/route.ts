@@ -3,6 +3,7 @@ import { AppError, toApiErrorResponse } from "@/lib/errors";
 import { requireApiSession } from "@/lib/auth/dal";
 import { updateProfileSchema } from "@/lib/validation/auth";
 import { findUserByEmail, updateUserProfile } from "@/lib/db/repositories/users";
+import { enforceSameOrigin } from "@/lib/security/csrf";
 
 export async function GET() {
   try {
@@ -15,6 +16,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   try {
+    enforceSameOrigin(request);
     const session = await requireApiSession();
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {

@@ -2,11 +2,11 @@ import crypto from "node:crypto";
 import path from "node:path";
 
 export const UPLOAD_LIMITS = {
-  MAX_SINGLE_FILE_BYTES: 2 * 1024 * 1024, // 2 MB per file
-  MAX_ZIP_UPLOAD_BYTES: 15 * 1024 * 1024, // 15 MB compressed ZIP
-  MAX_TOTAL_UNCOMPRESSED_BYTES: 30 * 1024 * 1024, // 30 MB extracted cap
-  MAX_FILES_PER_UPLOAD: 250,
-  MAX_FILES_PER_PROJECT: 500,
+  MAX_SINGLE_FILE_BYTES: 1024 * 1024 * 1024, // 1 GB per file
+  MAX_ZIP_UPLOAD_BYTES: 1024 * 1024 * 1024, // 1 GB compressed ZIP
+  MAX_TOTAL_UNCOMPRESSED_BYTES: 1024 * 1024 * 1024, // 1 GB extracted/total upload cap
+  MAX_FILES_PER_UPLOAD: 2000,
+  MAX_FILES_PER_PROJECT: 5000,
   MAX_PATH_LENGTH: 512,
   MAX_ZIP_COMPRESSION_RATIO: 100,
 } as const;
@@ -222,7 +222,7 @@ export function validateSourceFileBuffer(buffer: Buffer): ValidatedFileContent |
   if (sizeBytes > UPLOAD_LIMITS.MAX_SINGLE_FILE_BYTES) {
     return {
       ok: false,
-      reason: `File exceeds the ${(UPLOAD_LIMITS.MAX_SINGLE_FILE_BYTES / 1024 / 1024).toFixed(0)} MB per-file limit.`,
+      reason: `File exceeds the ${formatBytes(UPLOAD_LIMITS.MAX_SINGLE_FILE_BYTES)} per-file limit.`,
     };
   }
 
@@ -290,7 +290,8 @@ export function stripCommonZipRoot(paths: string[]): string[] {
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 export function getDisplayLanguageLabel(language: string): string {

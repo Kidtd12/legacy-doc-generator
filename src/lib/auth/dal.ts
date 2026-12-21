@@ -41,7 +41,7 @@ export const getCurrentUser = cache(async (): Promise<PublicUser | null> => {
 export async function requirePageUser(): Promise<PublicUser> {
   const user = await getCurrentUser();
   if (!user) {
-    redirect("/login");
+    redirect("/login?expired=1");
   }
   return user;
 }
@@ -53,6 +53,30 @@ export async function requireApiSession(): Promise<AuthenticatedSession> {
   const session = await getActiveSessionFromCookie();
   if (!session) {
     throw new AppError("Authentication required. Please sign in.", 401, "UNAUTHORIZED");
+  }
+  return session;
+}
+
+/**
+ * For admin-only Server Components.
+ * Redirects unauthenticated visitors to /login and non-admin users to /dashboard.
+ */
+export async function requirePageAdmin(): Promise<PublicUser> {
+  const user = await requirePageUser();
+  if (user.role !== "admin") {
+    redirect("/dashboard?error=admin_required");
+  }
+  return user;
+}
+
+/**
+ * For admin-only Route Handlers.
+ * Throws 401 if unauthenticated, 403 if authenticated but not an administrator.
+ */
+export async function requireApiAdmin(): Promise<AuthenticatedSession> {
+  const session = await requireApiSession();
+  if (session.user.role !== "admin") {
+    throw new AppError("Administrator privileges are required.", 403, "FORBIDDEN");
   }
   return session;
 }
